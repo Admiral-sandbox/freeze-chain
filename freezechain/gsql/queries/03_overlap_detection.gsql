@@ -1,0 +1,40 @@
+USE GRAPH FreezeChain
+
+CREATE QUERY overlap_detection(VERTEX<Account> root_account, INT hops = 3) FOR GRAPH FreezeChain {
+  OrAccum          @visited = FALSE;
+  SetAccum<STRING> @flagging_banks;
+  SetAccum<VERTEX<Account>> @@cluster;
+
+  seed = {root_account};
+  seed = SELECT s FROM seed:s ACCUM s.@visited = TRUE, @@cluster += s;
+
+  FOREACH i IN RANGE[1, hops] DO
+    frontier = SELECT tgt
+      FROM seed:src -(TRANSFER>)- Account:tgt
+      WHERE tgt.@visited == FALSE
+      ACCUM tgt.@visited = TRUE, @@cluster += tgt;
+    seed = frontier;
+    IF frontier.size() == 0 THEN BREAK; END;
+  END;
+
+  cluster_signals = SELECT s
+    FROM Signal:s -(TARGETS>)- Account:a
+    WHERE a IN @@cluster;
+
+  SetAccum<STRING> @@banks_seen;
+  bank_pull = SELECT b
+    FROM cluster_signals:cs -(GENERATED_BY>)- Bank:b
+    ACCUM @@banks_seen += b.bank_id;
+
+  BOOL trigger = (@@banks_seen.size() >= 2);
+  overlap_nodes = SELECT a FROM Account:a WHERE 1 == 0;
+  IF trigger THEN
+    overlap_nodes = SELECT a FROM Account:a WHERE a IN @@cluster;
+  END;
+
+  PRINT overlap_nodes          AS overlap_accounts;
+  PRINT overlap_nodes.size()   AS overlap_count;
+  PRINT trigger                AS consensus_triggered;
+}
+
+INSTALL QUERY overlap_detection

@@ -1,0 +1,1 @@
+self.__REACT_LOADABLE_MANIFEST="{\"pages\\\\index.tsx -> @/components/GraphView\":{\"id\":\"pages\\\\index.tsx -> @/components/GraphView\",\"files\":[\"static/chunks/src_components_GraphView_tsx.js\"]}}"

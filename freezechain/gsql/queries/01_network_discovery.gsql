@@ -1,0 +1,28 @@
+USE GRAPH FreezeChain
+
+CREATE QUERY network_discovery(VERTEX<Account> start_account, INT max_hops = 3) FOR GRAPH FreezeChain {
+  OrAccum            @visited = FALSE;
+  SetAccum<VERTEX<Account>> @@found_accounts;
+  SetAccum<EDGE>     @@found_edges;
+
+  seed = {start_account};
+  @@found_accounts += start_account;
+
+  FOREACH hop IN RANGE[1, max_hops] DO
+    frontier = SELECT tgt
+               FROM seed:src -(TRANSFER:e)-> Account:tgt
+               WHERE tgt.@visited == FALSE
+               ACCUM
+                 tgt.@visited = TRUE,
+                 @@found_accounts += tgt,
+                 @@found_edges    += e
+               POST-ACCUM tgt.@visited = TRUE;
+    IF frontier.size() == 0 THEN BREAK; END;
+    seed = frontier;
+  END;
+
+  PRINT @@found_accounts AS connected_accounts;
+  PRINT @@found_edges    AS transfer_edges;
+}
+
+INSTALL QUERY network_discovery

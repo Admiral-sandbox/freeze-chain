@@ -1,0 +1,21 @@
+USE GRAPH FreezeChain
+
+CREATE QUERY systemic_fragility_score(FLOAT damping = 0.85, INT max_iter = 10) FOR GRAPH FreezeChain {
+  MapAccum<VERTEX<Bank>, FLOAT> @@sfi_scores;
+  SumAccum<FLOAT> @sfi_tmp;
+
+  Banks = SELECT b
+    FROM Bank:b
+    ACCUM
+      b.@sfi_tmp = (b.confidence_score * 0.40)
+                 + (b.pagerank_score * 35.0)
+                 + (b.community_id * 2.0)
+    POST-ACCUM
+      b.sfi_score = b.@sfi_tmp,
+      @@sfi_scores += (b -> b.@sfi_tmp);
+
+  PRINT @@sfi_scores AS systemic_fragility_scores;
+  PRINT Banks[Banks.sfi_score];
+}
+
+INSTALL QUERY systemic_fragility_score

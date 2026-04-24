@@ -1,0 +1,60 @@
+DROP ALL
+
+USE GLOBAL
+
+CREATE VERTEX Account (
+  PRIMARY_ID account_id STRING,
+  bank_id    STRING,
+  base_risk  FLOAT DEFAULT 0.0,
+  created_at DATETIME
+) WITH STATS="OUTDEGREE_BY_EDGETYPE", PRIMARY_ID_AS_ATTRIBUTE="true"
+
+CREATE VERTEX Bank (
+  PRIMARY_ID bank_id     STRING,
+  name        STRING,
+  trust_score FLOAT DEFAULT 0.85,
+  confidence_score FLOAT DEFAULT 0.0,
+  is_flagged BOOL DEFAULT "false",
+  sfi_score FLOAT DEFAULT 0.0,
+  community_id INT DEFAULT 0,
+  pagerank_score FLOAT DEFAULT 0.0,
+  total_assets FLOAT DEFAULT 0.0
+) WITH PRIMARY_ID_AS_ATTRIBUTE="true"
+
+CREATE VERTEX Signal (
+  PRIMARY_ID signal_id STRING,
+  confidence  FLOAT,
+  hop_depth   INT DEFAULT 1,
+  evidence    STRING DEFAULT "",
+  created_at  DATETIME
+) WITH PRIMARY_ID_AS_ATTRIBUTE="true"
+
+CREATE VERTEX Transaction (
+  PRIMARY_ID txn_id   STRING,
+  amount     FLOAT,
+  currency   STRING DEFAULT "INR",
+  txn_type   STRING DEFAULT "TRANSFER",
+  created_at  DATETIME
+) WITH PRIMARY_ID_AS_ATTRIBUTE="true"
+
+CREATE DIRECTED EDGE TRANSFER (
+  FROM Account, TO Account,
+  amount    FLOAT,
+  timestamp DATETIME,
+  txn_id    STRING DEFAULT ""
+) WITH REVERSE_EDGE="TRANSFER_REV"
+
+CREATE DIRECTED EDGE BANK_TRANSFER (
+  FROM Bank, TO Bank,
+  amount       FLOAT,
+  stress_level FLOAT DEFAULT 0.0,
+  timestamp    DATETIME,
+  txn_id       STRING DEFAULT ""
+)
+
+CREATE DIRECTED EDGE TARGETS (FROM Signal, TO Account)
+CREATE DIRECTED EDGE GENERATED_BY (FROM Signal, TO Bank)
+CREATE DIRECTED EDGE FLAGGED_BY (FROM Account, TO Signal)
+CREATE DIRECTED EDGE INVOLVES (FROM Transaction, TO Account)
+
+CREATE GRAPH FreezeChain (*)

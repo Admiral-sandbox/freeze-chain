@@ -1,0 +1,36 @@
+USE GRAPH FreezeChain
+
+CREATE QUERY evidence_path(VERTEX<Account> source, VERTEX<Account> dest_acct, INT max_hops = 5) FOR GRAPH FreezeChain {
+  OrAccum             @visited = FALSE;
+  ListAccum<STRING>   @path;
+  ListAccum<FLOAT>    @amounts;
+  ListAccum<DATETIME> @timestamps;
+
+  seed = {source};
+  seed = SELECT s FROM seed:s ACCUM s.@visited = TRUE, s.@path += s.account_id;
+
+  FOREACH hop IN RANGE[1, max_hops] DO
+    frontier = SELECT tgt
+      FROM seed:src -(TRANSFER:e)-> Account:tgt
+      WHERE tgt.@visited == FALSE
+      ACCUM
+        tgt.@visited = TRUE,
+        tgt.@path = src.@path,
+        tgt.@amounts = src.@amounts,
+        tgt.@timestamps = src.@timestamps,
+        tgt.@path += tgt.account_id,
+        tgt.@amounts += e.amount,
+        tgt.@timestamps += e.timestamp;
+
+    IF frontier.size() == 0 THEN BREAK; END;
+    seed = frontier;
+
+    result = SELECT t FROM frontier:t WHERE t == dest_acct;
+    IF result.size() > 0 THEN BREAK; END;
+  END;
+
+  resline = SELECT d FROM Account:d WHERE d == dest_acct;
+  PRINT resline[resline.@path, resline.@amounts, resline.@timestamps];
+}
+
+INSTALL QUERY evidence_path

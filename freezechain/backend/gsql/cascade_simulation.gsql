@@ -1,0 +1,50 @@
+USE GRAPH FreezeChain
+
+CREATE QUERY cascade_simulation(VERTEX<Bank> start_bank, FLOAT shock_amount = 100.0, INT max_hops = 5) FOR GRAPH FreezeChain {
+  SumAccum<FLOAT>  @projected_loss;
+  SumAccum<FLOAT>  @received_shock;
+  SumAccum<INT>    @cascade_depth;
+  SumAccum<FLOAT>  @@total_network_loss;
+  OrAccum<BOOL>    @is_defaulted;
+  ListAccum<STRING> @@cascade_path;
+
+  Seed = {start_bank};
+  Seed = SELECT b FROM Seed:b
+    POST-ACCUM
+      b.@projected_loss = shock_amount,
+      b.@cascade_depth = 0,
+      b.@is_defaulted = (shock_amount > 50.0),
+      @@cascade_path += b.bank_id + "(SHOCKED:" + to_string(shock_amount) + ")";
+
+  Active = Seed;
+  INT hop = 0;
+
+  WHILE Active.size() > 0 AND hop < max_hops DO
+    Active = SELECT neighbor FROM Active:s -(BANK_TRANSFER>:e)- Bank:neighbor
+      WHERE s.@projected_loss > 10.0
+      ACCUM
+        FLOAT contagion_ratio = e.amount / (neighbor.total_assets + 1.0),
+        FLOAT propagated_loss = s.@projected_loss * contagion_ratio * 0.6,
+        neighbor.@received_shock += propagated_loss,
+        neighbor.@cascade_depth = hop + 1
+      POST-ACCUM
+        neighbor.@projected_loss += neighbor.@received_shock,
+        neighbor.@is_defaulted = (neighbor.@projected_loss > neighbor.total_assets * 0.4),
+        @@total_network_loss += neighbor.@projected_loss,
+        IF neighbor.@is_defaulted THEN
+          @@cascade_path += neighbor.bank_id + "(DEFAULTED)"
+        ELSE
+          @@cascade_path += neighbor.bank_id + "(STRESSED:" + to_string(neighbor.@projected_loss) + ")"
+        END;
+    hop = hop + 1;
+  END;
+
+  AllBanks = {Bank.*};
+  PRINT AllBanks[AllBanks.@projected_loss, AllBanks.@cascade_depth, AllBanks.@is_defaulted]
+    WHERE AllBanks.@projected_loss > 0;
+
+  PRINT @@total_network_loss AS total_network_loss;
+  PRINT @@cascade_path AS cascade_sequence;
+}
+
+INSTALL QUERY cascade_simulation

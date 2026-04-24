@@ -1,0 +1,49 @@
+USE GRAPH FreezeChain
+
+CREATE QUERY consensus_engine(VERTEX<Account> target_account) FOR GRAPH FreezeChain {
+  SumAccum<FLOAT>  @@raw_score;
+  SumAccum<INT>    @@signal_count;
+  MaxAccum<FLOAT>  @@max_trust = 0.0;
+  SetAccum<STRING> @@contributing_banks;
+  SetAccum<VERTEX<Signal>>   @@signals_used;
+  SetAccum<VERTEX<Account>> @@near_accounts;
+
+  direct_signals = SELECT s
+    FROM Signal:s -(TARGETS)-> Account:a
+    WHERE a == target_account
+    ACCUM @@signals_used += s, @@signal_count += 1;
+
+  hop1 = SELECT a2 FROM Account:a1 -(TRANSFER)-> Account:a2 WHERE a1 == target_account;
+  hop2 = SELECT a3 FROM hop1:a2   -(TRANSFER)-> Account:a3;
+
+  neighbours = SELECT a FROM hop1:a ACCUM @@near_accounts += a;
+  neighbours = SELECT a FROM hop2:a ACCUM @@near_accounts += a;
+
+  neighbour_signals = SELECT s
+    FROM Signal:s -(TARGETS)-> Account:a
+    WHERE a IN @@near_accounts
+    ACCUM @@signals_used += s, @@signal_count += 1;
+
+  scored = SELECT s
+    FROM Signal:s -(GENERATED_BY)-> Bank:b
+    WHERE s IN @@signals_used
+    ACCUM
+      @@raw_score += b.trust_score * s.confidence,
+      @@contributing_banks += b.bank_id,
+      @@max_trust += b.trust_score;
+
+  FLOAT normalised = 0.0;
+  IF @@max_trust > 0 THEN
+    normalised = (@@raw_score / (@@max_trust * 100)) * 100;
+  END;
+  IF @@contributing_banks.size() >= 2 THEN
+    normalised = normalised * 1.35;
+  END;
+  IF normalised > 100 THEN normalised = 100; END;
+
+  PRINT normalised           AS consensus_score;
+  PRINT @@contributing_banks AS supporting_banks;
+  PRINT @@signal_count       AS total_signals;
+}
+
+INSTALL QUERY consensus_engine

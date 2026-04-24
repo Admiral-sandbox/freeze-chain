@@ -1,0 +1,39 @@
+USE GRAPH FreezeChain
+
+CREATE QUERY run_community_detection(INT max_iter = 10, INT max_pass = 3) FOR GRAPH FreezeChain {
+  MapAccum<VERTEX<Bank>, INT> @@community_map;
+  SumAccum<INT> @community_id;
+  SumAccum<FLOAT> @modularity_gain;
+
+  Banks = {Bank.*};
+  Banks = SELECT b FROM Banks:b
+    POST-ACCUM b.@community_id = getvid(b);
+
+  INT pass = 0;
+  WHILE pass < max_pass DO
+    Banks = SELECT b FROM Banks:b -(BANK_TRANSFER>:e)- Bank:neighbor
+      ACCUM
+        FLOAT edge_weight = e.amount,
+        IF neighbor.@community_id < b.@community_id THEN
+          b.@community_id = neighbor.@community_id
+        END
+      POST-ACCUM
+        b.community_id = b.@community_id,
+        @@community_map += (b -> b.@community_id);
+    pass = pass + 1;
+  END;
+
+  MapAccum<INT, FLOAT> @@community_stress;
+  MapAccum<INT, INT>   @@community_size;
+
+  Banks = SELECT b FROM Banks:b
+    POST-ACCUM
+      @@community_stress += (b.community_id -> b.confidence_score),
+      @@community_size   += (b.community_id -> 1);
+
+  PRINT @@community_map AS communities;
+  PRINT @@community_stress AS community_stress_totals;
+  PRINT @@community_size AS community_sizes;
+}
+
+INSTALL QUERY run_community_detection

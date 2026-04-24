@@ -1,0 +1,20 @@
+[
+  {"bank_id": "SBI", "name": "State Bank of India", "total_assets": 62000, "trust_score": 0.93},
+  {"bank_id": "HDFC", "name": "HDFC Bank", "total_assets": 42000, "trust_score": 0.92},
+  {"bank_id": "ICICI", "name": "ICICI Bank", "total_assets": 39000, "trust_score": 0.91},
+  {"bank_id": "AXIS", "name": "Axis Bank", "total_assets": 22000, "trust_score": 0.88},
+  {"bank_id": "KOTAK", "name": "Kotak Mahindra Bank", "total_assets": 17000, "trust_score": 0.87},
+  {"bank_id": "PNB", "name": "Punjab National Bank", "total_assets": 18500, "trust_score": 0.83},
+  {"bank_id": "BOB", "name": "Bank of Baroda", "total_assets": 16000, "trust_score": 0.84},
+  {"bank_id": "CANARA", "name": "Canara Bank", "total_assets": 15800, "trust_score": 0.84},
+  {"bank_id": "UNION", "name": "Union Bank of India", "total_assets": 14300, "trust_score": 0.82},
+  {"bank_id": "INDUSIND", "name": "IndusInd Bank", "total_assets": 9200, "trust_score": 0.81},
+  {"bank_id": "YES", "name": "Yes Bank", "total_assets": 4200, "trust_score": 0.74},
+  {"bank_id": "IDFC", "name": "IDFC FIRST Bank", "total_assets": 6800, "trust_score": 0.79},
+  {"bank_id": "FEDERAL", "name": "Federal Bank", "total_assets": 5200, "trust_score": 0.80},
+  {"bank_id": "BANDHAN", "name": "Bandhan Bank", "total_assets": 3100, "trust_score": 0.76},
+  {"bank_id": "RBL", "name": "RBL Bank", "total_assets": 1700, "trust_score": 0.73},
+  {"bank_id": "SOUTHI", "name": "South Indian Bank", "total_assets": 1450, "trust_score": 0.72},
+  {"bank_id": "KARUR", "name": "Karur Vysya Bank", "total_assets": 980, "trust_score": 0.71},
+  {"bank_id": "CITYUNION", "name": "City Union Bank", "total_assets": 760, "trust_score": 0.70}
+]
